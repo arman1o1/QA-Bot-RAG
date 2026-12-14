@@ -1,0 +1,36 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# Test / lint / type-check caches
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment files & local caches
+.env
+.env.*
+.cache/
+flagged/
+gradio_cached_examples/
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

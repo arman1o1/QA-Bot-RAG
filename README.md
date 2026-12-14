@@ -1,127 +1,80 @@
-# 📄 QA Chatbot using RAG
+# QA Chatbot using RAG
 
-![Python](https://img.shields.io/badge/Python-3.8%2B-blue?style=for-the-badge&logo=python&logoColor=white)
-![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Transformers-yellow?style=for-the-badge&logo=huggingface&logoColor=black)
-![LangChain](https://img.shields.io/badge/LangChain-RAG-green?style=for-the-badge)
-![Gradio](https://img.shields.io/badge/Gradio-UI-orange?style=for-the-badge&logo=gradio&logoColor=white)
+[![CI](https://github.com/arman1o1/QA-Bot-RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/arman1o1/QA-Bot-RAG/actions/workflows/ci.yml)
+[![Python Version](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A lightweight **Retrieval-Augmented Generation (RAG)** chatbot that allows you to upload a PDF and ask questions answered **strictly from the document’s content**.
+A lightweight **Retrieval-Augmented Generation (RAG)** chatbot that lets you upload a PDF and ask questions answered strictly from the document's content – with isolated per-session indexing, exact MMR retrieval, clean page citations, and zero API keys required.
 
----
-
-## 🖼️ App Demo Screenshot
+## App Demo Screenshot
 ![App Demo Interface](demo.png)
 
----
+## Features
 
-## ✨ Features
+- **Isolated Per-Session Indexing**: Each uploaded PDF gets its own immutable in-memory NumPy `VectorIndex`, preventing cross-document leakage across uploads or concurrent Gradio users.
+- **Exact MMR Retrieval**: Balances semantic relevance and chunk diversity using cosine Maximal Marginal Relevance (`lambda_mult=0.7`, `k=3`).
+- **Lazy Cached Model Loading**: Loads `sentence-transformers/all-MiniLM-L6-v2` and `google/flan-t5-base` once per process on first use rather than at import time or on every PDF upload.
+- **Clean Source Citations**: Reports deduplicated `filename.pdf (Page N)` references without leaking raw temporary upload paths.
+- **Gradio 4/5+ & Hugging Face Spaces Ready**: Supports both `qa-bot-rag` CLI execution and the thin root `app.py` launcher.
 
-* **PDF Question Answering:** Upload any PDF and ask natural-language questions.
-* **Grounded Answers:** The model is explicitly instructed to answer only from retrieved context.
-* **Source Citations:** Displays the document source and page numbers for transparency.
-* **CPU-Friendly:** Uses lightweight embedding and language models.
-* **No API Keys:** Runs fully offline after model download.
+## Architecture
 
----
+- `src/qa_bot_rag/`
+  - `config.py`: Validated `RAGConfig` dataclass.
+  - `chunker.py`: `pypdf` page extraction, Gradio file-path normalization, and recursive character chunking with overlap.
+  - `retriever.py`: Isolated in-memory `VectorIndex` with L2-normalized NumPy cosine similarity and MMR search.
+  - `models.py`: Lazy-cached `SentenceTransformerEmbedder` and deterministic `FlanT5Generator`.
+  - `pipeline.py`: `RAGPipeline` and `PDFQASession` with strict grounding prompt and citation formatting.
+  - `ui.py` & `cli.py`: Gradio Blocks UI, testable callback handlers, and `qa-bot-rag` CLI entry point.
+- `app.py`: Thin entry point for `python app.py` and Hugging Face Spaces.
+- `tests/`: Fast offline `pytest` suite (no model downloads required).
 
-## 🧱 Architecture Overview
+## Installation
 
-```
-
-PDF
-↓
-PyPDFLoader
-↓
-Recursive Text Splitter
-↓
-Embedding Model (MiniLM)
-↓
-Vector Store (Chroma – in-memory)
-↓
-Retriever (MMR)
-↓
-LLM (FLAN-T5)
-↓
-Answer + Sources
-
-````
-
-This follows a standard **RAG pipeline**, optimized for correctness and simplicity rather than scale.
-
----
-
-## 🛠️ Tech Stack
-
-* **UI:** Gradio
-* **LLM:** `google/flan-t5-base`
-* **Embeddings:** `sentence-transformers/all-MiniLM-L6-v2`
-* **Vector Store:** Chroma (in-memory)
-* **Framework:** LangChain
-* **Backend:** PyTorch + Transformers
-
----
-
-## 📦 Installation
-
-### 1. Clone the Repository
+### With `uv` (recommended)
 ```bash
 git clone https://github.com/arman1o1/QA-Bot-RAG.git
 cd QA-Bot-RAG
-````
-
-### 2. Install Dependencies
-
-It is recommended to use a virtual environment.
-
-```bash
-pip install -r requirements.txt
+uv venv
+uv pip install -e .
 ```
 
----
+### With `pip`
+```bash
+git clone https://github.com/arman1o1/QA-Bot-RAG.git
+cd QA-Bot-RAG
+pip install -e .
+```
 
-## ▶️ Usage
+## Usage
 
-Run the application locally:
+Launch the Gradio app via the installed CLI or `app.py`:
 
 ```bash
+qa-bot-rag --host 127.0.0.1 --port 7860
+# Or:
 python app.py
 ```
 
-On first run, the models will download automatically (may take a few minutes on CPU).
+On first query, the embedding and FLAN-T5 models download automatically from Hugging Face and stay cached in memory.
 
-Once ready, Gradio will display a local URL:
+## Development & Offline Testing
 
-```text
-Running on local URL: http://127.0.0.1:7860
+You can run the full lint, type-check, and offline test suite without downloading PyTorch or Hugging Face weights:
+
+```bash
+uv pip install --no-deps -e .
+uv pip install "numpy>=1.26.0" "pypdf>=4.0.0" "pytest>=8.0.0" "pytest-cov>=5.0.0" "ruff>=0.9.0" "mypy>=1.14.0"
+ruff check .
+ruff format --check .
+mypy src tests
+pytest --cov=qa_bot_rag --cov-report=term-missing
 ```
 
-Open the link in your browser to start chatting with your PDF.
+## License
 
----
-
-## ⚙️ Technical Details
-
-* **Retrieval Strategy:** Maximum Marginal Relevance (MMR) to reduce redundancy
-* **Chunking:** PDF-friendly chunking with overlap for better factual recall
-* **Chain Type:** `stuff` (simple and fast for short-to-medium PDFs)
-* **Hallucination Control:** Explicit prompt instruction to say *“I don’t know”* when context is insufficient
-* **State Management:** Per-session `gr.State` for user isolation
-
----
-
-## 🧪 Limitations
-
-* Best suited for **short to medium-length PDFs**
-* Not optimized for large document collections
-* CPU inference is slower than GPU-backed systems
-
----
-
-## 📄 License
-
-The code in this repository is licensed under the **MIT License**.
+This project is licensed under the MIT License – see [LICENSE](LICENSE) for details.
 
 Model licenses:
-
-* [`google/flan-t5-base`](https://huggingface.co/google/flan-t5-base) – Apache 2.0
-* [`all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) – Apache 2.0
+- [`google/flan-t5-base`](https://huggingface.co/google/flan-t5-base) – Apache 2.0
+- [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) – Apache 2.0
