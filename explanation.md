@@ -89,7 +89,7 @@ hf_pipe = pipeline(
     tokenizer=tokenizer,
     max_new_tokens=256,
     do_sample=False,
-    temperature=0.0
+    temperature=0.0,
 )
 ```
 
@@ -127,10 +127,7 @@ documents = loader.load()
 ### Step 2: Split Text into Chunks
 
 ```python
-splitter = RecursiveCharacterTextSplitter(
-    chunk_size=800,
-    chunk_overlap=50
-)
+splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=50)
 chunks = splitter.split_documents(documents)
 ```
 
@@ -156,8 +153,7 @@ This preserves semantic meaning better than fixed-size splitting.
 
 ```python
 embeddings = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2",
-    model_kwargs={"device": "cpu"}
+    model_name="sentence-transformers/all-MiniLM-L6-v2", model_kwargs={"device": "cpu"}
 )
 ```
 
@@ -179,10 +175,7 @@ Embeddings are dense numerical vectors that capture semantic meaning. Similar co
 ### Step 4: Create Vector Database
 
 ```python
-vectordb = Chroma.from_documents(
-    documents=chunks,
-    embedding=embeddings
-)
+vectordb = Chroma.from_documents(documents=chunks, embedding=embeddings)
 ```
 
 **Chroma** stores the chunks and their embeddings:
@@ -195,10 +188,7 @@ vectordb = Chroma.from_documents(
 ### Step 5: Configure Retriever
 
 ```python
-retriever = vectordb.as_retriever(
-    search_type="mmr",
-    search_kwargs={"k": 3, "lambda_mult": 0.7}
-)
+retriever = vectordb.as_retriever(search_type="mmr", search_kwargs={"k": 3, "lambda_mult": 0.7})
 ```
 
 | Parameter | Value | Meaning |
@@ -227,7 +217,7 @@ Question:
 {question}
 
 Answer:
-"""
+""",
 )
 ```
 
@@ -247,7 +237,7 @@ qa_chain = RetrievalQA.from_chain_type(
     chain_type="stuff",
     retriever=retriever,
     return_source_documents=True,
-    chain_type_kwargs={"prompt": prompt}
+    chain_type_kwargs={"prompt": prompt},
 )
 ```
 
@@ -295,11 +285,12 @@ The chain:
 ### Source Attribution
 
 ```python
-sources = sorted({
-    f"{doc.metadata.get('source', 'Unknown')} "
-    f"(Page {doc.metadata.get('page', 0) + 1})"
-    for doc in result["source_documents"]
-})
+sources = sorted(
+    {
+        f"{doc.metadata.get('source', 'Unknown')} (Page {doc.metadata.get('page', 0) + 1})"
+        for doc in result["source_documents"]
+    }
+)
 ```
 
 This creates de-duplicated, sorted source citations like:
@@ -352,11 +343,7 @@ answer = gr.Textbox(label="Answer", lines=8)
 ### Event Handlers
 
 ```python
-process_btn.click(
-    build_qa_from_pdf,
-    inputs=pdf_file,
-    outputs=[qa_state, status]
-)
+process_btn.click(build_qa_from_pdf, inputs=pdf_file, outputs=[qa_state, status])
 ```
 
 When "Process PDF" is clicked:
@@ -364,11 +351,7 @@ When "Process PDF" is clicked:
 - Output: Updates the state (`qa_state`) and status message
 
 ```python
-question.submit(
-    ask_question,
-    inputs=[question, qa_state],
-    outputs=answer
-)
+question.submit(ask_question, inputs=[question, qa_state], outputs=answer)
 ```
 
 When Enter is pressed in the question box:
@@ -376,11 +359,7 @@ When Enter is pressed in the question box:
 - Output: The answer textbox
 
 ```python
-gr.Button("Ask").click(
-    ask_question,
-    inputs=[question, qa_state],
-    outputs=answer
-)
+gr.Button("Ask").click(ask_question, inputs=[question, qa_state], outputs=answer)
 ```
 
 Alternative "Ask" button for users who prefer clicking to pressing Enter.
